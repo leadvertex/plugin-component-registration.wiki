@@ -4,7 +4,7 @@ registration of the plugin on LeadVertex. It uses [lcobucci\jwt]("https://github
 
 ## Installation
 ```shell script
-composer require leadvertex\plugin-component-handshake
+composer require leadvertex/plugin-component-handshake
 ```
 
 ## Usage
