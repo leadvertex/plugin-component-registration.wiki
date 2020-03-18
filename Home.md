@@ -12,44 +12,59 @@ Registration of the plugin starts with sending a registration uri for your plugi
 The request containing a `JWT` token would be sent to that uri.
 
 ## Example
-First of all, you need to configure some environment variables:
+```php
+use Lcobucci\JWT\Parser;
+
+$jwt = file_get_contents('php://input');
+$token = (new Parser())->parse($jwt); 
+
+$registration = new Registration($token);
+$registration->save();
+```
+
+## Detailed explanation
+First of all, you need to configure some environment variables for plugin to work:
 ```php
 $_ENV['LV_PLUGIN_COMPONENT_HANDSHAKE_SCHEME'] = 'https'; // Plugin MUST have a https URI
 $_ENV['LV_PLUGIN_COMPONENT_HANDSHAKE_HOSTNAME'] = 'leadvertex.com'; // Hostname MUST be leadvertex.com
 $_ENV['LV_PLUGIN_SELF_URI'] = 'https://your.plugin.com/LeadVertexPlugin'; // URI to your plugin
 ```
 
-You need to receive `JWT` token in LeadVertex request, which would be sent to your URI in `X-PLUGIN-AUTH` header.
+You need to receive signed `JWT` token in LeadVertex request, which would be sent to your URI with `application/json` header.
 ```php
 // Get JWT as json
-/** @var \GuzzleHttp\Psr7\Response  $response */
-$jwt = $response->getHeader('X-PLUGIN-AUTH');
+$jwt = file_get_contents('php://input');
 ```
 
 Then you need to parse `JWT` token like this:
 ```php
-use Lcobucci\JWT\Parser;
-
 $token = (new Parser())->parse($jwt); // Parses from a string
 ```
 
-With this token you can create a `Registration` model, which validates token info and register it:
+In this parsed `JWT` token you need to validate 2 fields:
+- `aud` MUST be your plugin current URI.
+- `iss` MUST be a subdomain of leadvertex.com. HTTP scheme dor this URI MUST be a `https`.
+
+If this fields are successfully validated, you can finalize registration process by sending this `JWT` token to LeadVertex.
+With usage of `Registration` class you can simply do this:
 ```php
-$this->registration = new Registration($token);
+$registration = new Registration($token);
 ```
+When creating the `Registration` class, all conditions for the` iss` and `aud` fields are checked and a URI is formed for the subsequent token sending.\
+The rule for generating the URI is combining a `$jwt['iss']` and `$jwt['endpoint']` together.
 
-This class instance check this `JWT` fields:
-- `iss` MUST be a subdomain of leadvertex.com
-- `aud` MUST be your plugin URI
+If registration process was completed successfully, make sure, that you used `$registration->save()` to save registration for further usage.
+More information about this method you can get from [plugin-component-db](https://github.com/leadvertex/plugin-component-db "plugin-component-db") documentation.\
+If the registration process was failed an instance of `HandshakeException` will be thrown with an error message.
 
-Further requests will be encrypted and you need to decrypt it with signed token. To get it you need to use `getSignedToken()` method:
+When your plugin receives `JWT` in LeadVertex request it needs to load saved registration and get signed token from it with `getSignedToken()` method:
 ```php
-$signedToken = $this->registration->getSignedToken($jwt);
-```
+$signedToken = $registration->getSignedToken($jwt);
+``` 
 
-To get raw unencrypted token value you need to use `getLVT()` method:
+Also you can use `getLVT()` method on loaded registration model to get raw unencrypted token value:
 ```php
-$rawToken = $this->registration->getLVT();
+$rawToken = $registration->getLVT();
 ```
 
 Now you can start to work with you newly registered plugin and receive requests with `$signedToken`.
