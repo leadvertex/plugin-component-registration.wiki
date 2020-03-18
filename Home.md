@@ -51,7 +51,7 @@ With usage of `Registration` class you can simply do this:
 ```php
 $registration = new Registration($token);
 ```
-When creating the `Registration` class, all conditions for the` iss` and `aud` fields are checked and a URI is formed for the subsequent token sending.\
+When creating the `Registration` class, all conditions for the `iss` and `aud` fields are checked and a URI is formed for the subsequent token sending.\
 The rule for generating the URI is combining a `$jwt['iss']` and `$jwt['endpoint']` together.
 
 If registration process was completed successfully, make sure, that you used `$registration->save()` to save registration for further usage.
